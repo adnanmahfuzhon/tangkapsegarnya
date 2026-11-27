@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tangkap Segarnya! · Layar Utama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{--ink:#17324d;--p1:#0a7cff;--p2:#ff5a1f;--ok:#118a4a;--bad:#d33a2c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b2a45;overflow:hidden;font-family:"Fredoka","Trebuchet MS",Arial,sans-serif;color:var(--ink);user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+canvas{position:absolute;inset:0;width:1920px;height:1080px}
+.layer{position:absolute;inset:0}
+.title{font-weight:700;color:#fff;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;text-shadow:0 12px 0 var(--ink),0 0 40px #9fe8ff;line-height:1;text-align:center}
+.card{background:linear-gradient(#fff,#e6f6ff);border:7px solid var(--ink);border-radius:40px;box-shadow:inset 0 10px 0 #fff,0 12px 0 var(--ink),0 24px 40px #0a3a7a44}
+.pill{background:linear-gradient(#fff,#d7f1ff);border:7px solid var(--ink);border-radius:999px;box-shadow:inset 0 10px 0 #fff,0 8px 0 var(--ink),0 20px 30px #0a3a7a55;font-weight:700;display:flex;align-items:center;gap:18px;padding:12px 40px;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+
+/* lobby */
+#lobby{display:grid;justify-items:center;align-content:center;gap:30px;padding-bottom:110px}
+#lobby .title{font-size:120px}
+.sub{font-size:40px;font-weight:600;text-align:center}
+.qcards{display:flex;gap:70px}
+.qcard{width:470px;padding:30px;display:grid;justify-items:center;gap:16px}
+.qcard img{width:300px;height:300px;background:#fff;border-radius:16px;display:block}
+.qcard .who{font-size:46px;font-weight:700;line-height:1}
+.qcard .st{font-size:32px;font-weight:600;line-height:1.1;min-height:36px}
+.qcard.on{outline:10px solid #7dffb0;outline-offset:6px}
+.codebox{font-size:34px;font-weight:600;text-align:center;background:#ffffffd9;border-radius:999px;padding:10px 34px}
+.codebox b{font-size:56px;letter-spacing:10px;background:#fff;border:6px solid var(--ink);border-radius:20px;padding:0 20px;margin:0 8px;display:inline-block;vertical-align:middle}
+#net{position:absolute;right:30px;top:24px;font-size:26px;font-weight:600;background:#ffffffcc;border-radius:999px;padding:8px 22px}
+#net.bad{background:var(--bad);color:#fff}
+#hint{position:absolute;left:30px;bottom:20px;font-size:22px;color:#17324d;opacity:.75;font-weight:500}
+
+/* hud */
+#hud{position:absolute;left:40px;right:40px;top:30px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#hud .pill{font-size:44px}
+#hud .pill strong{font-size:68px}
+#hud .p1 strong{color:var(--p1)}#hud .p2 strong{color:var(--p2)}
+#hud .time{font-size:80px;padding:8px 54px}
+#hud .time.low{color:var(--bad)}
+#hud .name{font-size:30px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#count{display:grid;place-items:center}
+#count .title{font-size:300px}
+
+/* results */
+#results{display:grid;justify-items:center;align-content:center;gap:40px}
+#results .title{font-size:130px}
+.rcards{display:flex;gap:70px}
+.rcard{width:560px;padding:36px 44px;display:grid;gap:14px}
+.rcard .who{font-size:44px;font-weight:700;line-height:1}
+.rcard .big{font-size:150px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.rcard.win{outline:12px solid #ffe14d;outline-offset:8px}
+.brk{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;font-size:34px;font-weight:600;font-variant-numeric:tabular-nums}
+.brk img{width:64px;height:64px}
+.brk span:last-child{font-weight:700}
+#fsbtn{position:absolute;right:30px;bottom:24px;font:600 24px "Fredoka",sans-serif;border:5px solid var(--ink);border-radius:999px;background:#fff;padding:8px 24px;cursor:pointer;color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+
+  <div id="lobby" class="layer">
+    <div class="title">Tangkap Segarnya!</div>
+    <div class="sub">Pindai QR dengan HP kamu untuk ikut main</div>
+    <div class="qcards">
+      <div class="qcard card" id="q1"><img id="qr1" alt="QR Pemain 1"><div class="who" style="color:var(--p1)">PEMAIN 1</div><div class="st" id="st1">Menunggu pemain…</div></div>
+      <div class="qcard card" id="q2"><img id="qr2" alt="QR Pemain 2"><div class="who" style="color:var(--p2)">PEMAIN 2</div><div class="st" id="st2">Menunggu pemain…</div></div>
+    </div>
+    <div class="codebox">Tidak bisa pindai? Buka <span id="joinhost">…</span> lalu masukkan kode <b id="code">····</b></div>
+    <div class="sub" id="lobbymsg" style="background:#ffffffd9;border-radius:999px;padding:6px 30px">Ronde 60 detik dimulai otomatis saat kedua pemain siap</div>
+  </div>
+
+  <div id="hud" hidden>
+    <div class="pill p1"><span class="name" id="n1">P1</span><strong id="s1">0</strong></div>
+    <div class="pill time" id="time">1:00</div>
+    <div class="pill p2"><strong id="s2">0</strong><span class="name" id="n2">P2</span></div>
+  </div>
+  <div id="count" class="layer" hidden><div class="title" id="countn">3</div></div>
+
+  <div id="results" class="layer" hidden>
+    <div class="title" id="rtitle">Pemain 1 Menang!</div>
+    <div class="rcards">
+      <div class="rcard card" id="r1"></div>
+      <div class="rcard card" id="r2"></div>
+    </div>
+    <div class="sub" id="rnext">Kembali ke lobi dalam 12 detik</div>
+  </div>
+
+  <div id="net">Menghubungkan…</div>
+  <button id="fsbtn" type="button">Layar penuh (F)</button>
+  <div id="hint">Operator: Spasi = mulai / lewati · F = layar penuh · Uji tanpa HP: A/D untuk P1, ←/→ untuk P2</div>
+</div>
+
+<script src="/sprites.js"></script>
+<script>
+// ===================== CONFIG (ubah di sini) =====================
+const CFG = {
+  roundSeconds: 60,
+  resultsSeconds: 12,
+  autoStartDelay: 3,          // detik setelah 2 pemain terhubung
+  points: { water: 10, fruit: 5, flavor: 20, bomb: -15 },
+  stunSeconds: 1.2,
+  catcherSpeed: 1150,         // px per detik (layar 1920 lebar)
+  spawnStart: 0.6, spawnEnd: 0.3,   // jeda antar item (detik), makin cepat menjelang akhir
+  fallStart: 380, fallEnd: 640,     // kecepatan jatuh (px/detik)
+  weights: { water: 34, orange: 10, straw: 10, apple: 10, grape: 10, flavor: 8, bomb: 18 },
+};
+{ const qs = new URLSearchParams(location.search); if (+qs.get('round') > 0) CFG.roundSeconds = +qs.get('round'); }
+const FRUITS = ['orange', 'straw', 'apple', 'grape'];
+const W = 1920, H = 1080;
+
+// ===================== stage scaling =====================
+const stage = document.getElementById('stage');
+function fit() { const k = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `scale(${k}) translate(-50%,-50%)`; }
+addEventListener('resize', fit); fit();
+const $ = (id) => document.getElementById(id);
+function toggleFs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.(); }
+$('fsbtn').onclick = () => { toggleFs(); audio(); };
+
+// ===================== images =====================
+const IMG = {};
+function loadImg(key, svgStr) { return new Promise(r => { const i = new Image(); i.onload = () => r(); i.onerror = () => r(); i.src = SPR.url(svgStr); IMG[key] = i; }); }
+const ready = Promise.all([
+  ...['water', 'flavor', 'orange', 'straw', 'apple', 'grape', 'bomb'].map(k => loadImg(k, SPR[k]())),
+  loadImg('c1', SPR.catcher(1)), loadImg('c2', SPR.catcher(2)), loadImg('bg', SPR.background())
+]);
+
+// ===================== sound (simple beeps) =====================
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch {} }
+function beep(freq, dur = 0.12, type = 'sine', vol = 0.15, slide = 0) {
+  if (!AC || AC.state !== 'running') return;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = freq;
+  if (slide) o.frequency.linearRampToValueAtTime(freq + slide, AC.currentTime + dur);
+  g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+  o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+const SFX = { water: () => beep(660, .12, 'triangle', .18, 220), fruit: () => beep(520, .1, 'sine', .2, 160), flavor: () => { beep(784, .12, 'triangle', .2); setTimeout(() => beep(1046, .18, 'triangle', .2), 90); }, bomb: () => beep(140, .4, 'sawtooth', .25, -90), tick: () => beep(880, .08, 'square', .08), go: () => beep(1046, .3, 'triangle', .2) };
+addEventListener('pointerdown', audio);
+
+// ===================== network =====================
+let ws = null, code = sessionStorage.getItem('tsCode') || null, netOK = false;
+const players = { 1: null, 2: null };
+function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function toPlayer(slot, msg) { sendWS({ t: 'toPlayer', slot, msg }); }
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { sendWS({ t: 'host', code }); };
+  ws.onclose = () => { netOK = false; showNet(); setTimeout(connect, 1000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'room') { netOK = true; showNet(); if (m.code !== code) { code = m.code; sessionStorage.setItem('tsCode', code); } renderLobbyCodes(); }
+    if (m.t === 'players') { for (const s of [1, 2]) players[s] = m.players[s]; onPlayers(); }
+    if (m.t === 'joined') { sendState(m.slot); }
+    if (m.t === 'in') { input[m.slot].remote = m.dir; }
+  };
+}
+function showNet() { const n = $('net'); n.textContent = netOK ? 'Server terhubung' : 'Menyambung ulang ke server…'; n.classList.toggle('bad', !netOK); n.hidden = netOK && game.phase !== 'lobby'; }
+function joinURL(slot) { return `${location.origin}/play?r=${code}&p=${slot}`; }
+function renderLobbyCodes() {
+  $('code').textContent = code; $('joinhost').textContent = location.host + '/play';
+  $('qr1').src = `/qr.svg?c=0a7cff&text=${encodeURIComponent(joinURL(1))}`;
+  $('qr2').src = `/qr.svg?c=ff5a1f&text=${encodeURIComponent(joinURL(2))}`;
+}
+
+// ===================== input =====================
+const input = { 1: { remote: 0, kL: false, kR: false }, 2: { remote: 0, kL: false, kR: false } };
+function dirOf(s) { const i = input[s]; const k = (i.kR ? 1 : 0) - (i.kL ? 1 : 0); return k || i.remote; }
+const KEYS = { KeyA: [1, 'kL'], KeyD: [1, 'kR'], ArrowLeft: [2, 'kL'], ArrowRight: [2, 'kR'] };
+addEventListener('keydown', (e) => {
+  audio();
+  if (KEYS[e.code]) { const [s, k] = KEYS[e.code]; input[s][k] = true; e.preventDefault(); }
+  if (e.code === 'Space') { e.preventDefault(); if (game.phase === 'lobby') startCountdown(true); else if (game.phase === 'results') toLobby(); }
+  if (e.code === 'KeyF') toggleFs();
+});
+addEventListener('keyup', (e) => { if (KEYS[e.code]) { const [s, k] = KEYS[e.code]; input[s][k] = false; } });
+
+// ===================== game state =====================
+const game = { phase: 'lobby', t: 0, timeLeft: CFG.roundSeconds, items: [], fx: [], spawnT: 0, autoT: null, resultsT: 0, countT: 0, lastSec: null, shake: 0, forced: false };
+const CW = 300, CH = 169, CY = H - 30 - CH;
+function newPlayer(s) { return { x: s === 1 ? W * 0.3 - CW / 2 : W * 0.7 - CW / 2, score: 0, stun: 0, counts: { water: 0, fruit: 0, flavor: 0, bomb: 0 }, flash: 0 }; }
+const P = { 1: newPlayer(1), 2: newPlayer(2) };
+function nameOf(s) { return players[s]?.name || ('Pemain ' + s); }
+function active(s) { return !!players[s] || game.forced; }
+
+function onPlayers() {
+  for (const s of [1, 2]) {
+    const p = players[s];
+    $('q' + s).classList.toggle('on', !!p);
+    $('st' + s).innerHTML = p ? (p.online ? `<span style="color:var(--ok)">✓ ${esc(p.name)} siap</span>` : `<span style="color:var(--bad)">${esc(p.name)} menyambung ulang…</span>`) : 'Menunggu pemain…';
+  }
+  if (game.phase === 'lobby') {
+    const both = players[1]?.online && players[2]?.online;
+    clearTimeout(game.autoT);
+    if (both) { $('lobbymsg').textContent = `Bersiap! Mulai dalam ${CFG.autoStartDelay} detik…`; game.autoT = setTimeout(() => startCountdown(false), CFG.autoStartDelay * 1000); }
+    else $('lobbymsg').textContent = 'Ronde 60 detik dimulai otomatis saat kedua pemain siap';
+  }
+  for (const s of [1, 2]) sendState(s);
+}
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function setPhase(ph) {
+  game.phase = ph;
+  $('lobby').hidden = ph !== 'lobby'; $('hud').hidden = !(ph === 'play' || ph === 'count'); $('count').hidden = ph !== 'count'; $('results').hidden = ph !== 'results';
+  $('hint').hidden = ph !== 'lobby'; $('fsbtn').hidden = ph !== 'lobby';
+  showNet(); for (const s of [1, 2]) sendState(s);
+}
+function startCountdown(forced) {
+  if (game.phase !== 'lobby') return;
+  clearTimeout(game.autoT);
+  game.forced = forced;
+  P[1] = newPlayer(1); P[2] = newPlayer(2); game.items = []; game.fx = []; game.timeLeft = CFG.roundSeconds; game.spawnT = 0.5; game.t = 0;
+  $('n1').textContent = nameOf(1); $('n2').textContent = nameOf(2);
+  game.countT = 3.999; game.lastSec = null; setPhase('count');
+}
+function endRound() {
+  setPhase('results'); game.resultsT = CFG.resultsSeconds;
+  const a = P[1].score, b = P[2].score;
+  $('rtitle').textContent = a === b ? 'Seri!' : `${a > b ? nameOf(1) : nameOf(2)} Menang!`;
+  for (const s of [1, 2]) {
+    const p = P[s], c = p.counts, win = (s === 1 ? a > b : b > a);
+    $('r' + s).classList.toggle('win', win);
+    $('r' + s).innerHTML = `<div class="who" style="color:var(--p${s})">${esc(nameOf(s)).toUpperCase()}</div><div class="big">${p.score}</div>
+      ${row('water', c.water, c.water * CFG.points.water)}${row('orange', c.fruit, c.fruit * CFG.points.fruit)}${row('flavor', c.flavor, c.flavor * CFG.points.flavor)}${row('bomb', c.bomb, c.bomb * CFG.points.bomb)}`;
+    toPlayer(s, { t: 'result', score: p.score, other: s === 1 ? b : a, outcome: a === b ? 'tie' : (win ? 'win' : 'lose') });
+  }
+  SFX.flavor();
+}
+function row(k, n, pts) { return `<div class="brk"><img src="${IMG[k].src}" alt=""><span>× ${n}</span><span>${pts >= 0 ? '+' : '−'}${Math.abs(pts)}</span></div>`; }
+function toLobby() {
+  sendWS({ t: 'kick', slots: [1, 2] });
+  game.forced = false; game.items = []; game.fx = [];
+  setPhase('lobby'); onPlayers();
+}
+function sendState(s) {
+  if (!players[s]) return;
+  toPlayer(s, { t: 'state', phase: game.phase, score: P[s].score, time: Math.ceil(game.timeLeft), stun: P[s].stun > 0, other: !!players[3 - s]?.online });
+}
+
+function pickKind() {
+  const w = { ...CFG.weights }; const prog = 1 - game.timeLeft / CFG.roundSeconds; w.bomb = Math.round(w.bomb * (1 + prog * 0.4));
+  let tot = 0; for (const k in w) tot += w[k];
+  let r = Math.random() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'water';
+}
+function spawn() {
+  const kind = pickKind(); const prog = 1 - game.timeLeft / CFG.roundSeconds;
+  const size = kind === 'water' || kind === 'flavor' ? 130 : kind === 'bomb' ? 120 : 110;
+  const speed = CFG.fallStart + (CFG.fallEnd - CFG.fallStart) * prog + (Math.random() * 120 - 60) + (kind === 'flavor' ? 80 : 0);
+  game.items.push({ kind, x: 90 + Math.random() * (W - 180), y: -size, size, speed, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 2.2 });
+}
+function addFx(x, y, text, color) { game.fx.push({ x, y, text, color, life: 1 }); }
+function splash(x, y, color) { for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, v = 200 + Math.random() * 300; game.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 250, r: 6 + Math.random() * 8, color, life: .7, dot: true }); } }
+
+function update(dt) {
+  if (game.phase === 'count') {
+    game.countT -= dt; const n = Math.ceil(game.countT);
+    if (n !== game.lastSec) { game.lastSec = n; $('countn').textContent = n >= 1 ? n : 'MULAI!'; n >= 1 ? SFX.tick() : SFX.go(); for (const s of [1, 2]) sendState(s); }
+    if (game.countT <= -0.6) { setPhase('play'); }
+    return;
+  }
+  if (game.phase === 'results') {
+    game.resultsT -= dt; $('rnext').textContent = `Kembali ke lobi dalam ${Math.max(0, Math.ceil(game.resultsT))} detik`;
+    if (game.resultsT <= 0) toLobby();
+    return;
+  }
+  if (game.phase !== 'play') return;
+  game.timeLeft -= dt; game.t += dt;
+  const sec = Math.ceil(game.timeLeft);
+  if (sec !== game.lastSec) { game.lastSec = sec; $('time').textContent = `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.max(0, sec) % 60).padStart(2, '0')}`; $('time').classList.toggle('low', sec <= 10); if (sec <= 5 && sec > 0) SFX.tick(); for (const s of [1, 2]) sendState(s); }
+  if (game.timeLeft <= 0) { game.timeLeft = 0; endRound(); return; }
+
+  // players
+  for (const s of [1, 2]) {
+    const p = P[s];
+    if (p.stun > 0) { p.stun -= dt; if (p.stun <= 0) sendState(s); continue; }
+    if (!active(s) && s === 2 && !players[2] && !game.forced) continue;
+    p.x = Math.max(0, Math.min(W - CW, p.x + dirOf(s) * CFG.catcherSpeed * dt));
+  }
+  // spawn
+  game.spawnT -= dt;
+  if (game.spawnT <= 0) { spawn(); const prog = 1 - game.timeLeft / CFG.roundSeconds; game.spawnT = CFG.spawnStart + (CFG.spawnEnd - CFG.spawnStart) * prog; }
+  // items
+  const rimY = CY + CH * 0.16;
+  for (let i = game.items.length - 1; i >= 0; i--) {
+    const it = game.items[i]; const prevBottom = it.y + it.size * 0.5;
+    it.y += it.speed * dt; it.rot += it.vr * dt;
+    const bottom = it.y + it.size * 0.5;
+    let caught = false;
+    if (prevBottom <= rimY + 30 && bottom >= rimY - 10) {
+      // closest eligible catcher
+      const cand = [1, 2].filter(s => (players[s] || game.forced) && it.x >= P[s].x + 20 && it.x <= P[s].x + CW - 20);
+      if (cand.length) {
+        const s = cand.sort((a, b) => Math.abs(it.x - (P[a].x + CW / 2)) - Math.abs(it.x - (P[b].x + CW / 2)))[0];
+        catchItem(s, it); caught = true;
+      }
+    }
+    if (caught || it.y > H + 150) game.items.splice(i, 1);
+  }
+  for (const s of [1, 2]) if (P[s].flash > 0) P[s].flash -= dt;
+}
+function catchItem(s, it) {
+  const p = P[s]; const cx = p.x + CW / 2, cy = CY;
+  if (it.kind === 'bomb') {
+    p.score += CFG.points.bomb; p.counts.bomb++; p.stun = CFG.stunSeconds; game.shake = 0.35;
+    addFx(cx, cy - 40, `${CFG.points.bomb}`.replace('-', '−'), '#ff6b5b'); splash(cx, cy, '#2b2f3a'); SFX.bomb();
+    toPlayer(s, { t: 'hit' });
+  } else {
+    const key = FRUITS.includes(it.kind) ? 'fruit' : it.kind; const pts = CFG.points[key];
+    p.score += pts; p.counts[key]++; p.flash = 0.25;
+    addFx(cx, cy - 40, '+' + pts, key === 'flavor' ? '#ffe14d' : '#ffffff');
+    splash(cx, cy + 10, key === 'water' ? '#4fc3f7' : key === 'flavor' ? '#ff3d7f' : '#ffb347');
+    SFX[key]();
+  }
+  $('s' + s).textContent = p.score; sendState(s);
+}
+
+// ===================== render =====================
+const cv = $('cv'), ctx = cv.getContext('2d');
+function draw() {
+  ctx.save();
+  if (game.shake > 0) { ctx.translate((Math.random() - .5) * 24 * game.shake, (Math.random() - .5) * 24 * game.shake); }
+  if (IMG.bg?.complete) ctx.drawImage(IMG.bg, -20, -20, W + 40, H + 40);
+  if (game.phase === 'play' || game.phase === 'count') {
+    for (const it of game.items) {
+      ctx.save(); ctx.translate(it.x, it.y);
+      if (it.kind === 'flavor') { const g = ctx.createRadialGradient(0, 0, 10, 0, 0, it.size * .85); g.addColorStop(0, '#ffe14dcc'); g.addColorStop(1, '#ffe14d00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, it.size * .85, 0, 7); ctx.fill(); }
+      ctx.rotate(Math.sin(it.rot) * 0.35);
+      ctx.drawImage(IMG[it.kind], -it.size / 2, -it.size / 2, it.size, it.size); ctx.restore();
+    }
+    for (const s of [1, 2]) {
+      if (!(players[s] || game.forced)) continue;
+      const p = P[s];
+      ctx.save();
+      if (p.stun > 0) { ctx.globalAlpha = 0.55; ctx.filter = 'grayscale(0.7)'; }
+      const bounce = p.flash > 0 ? Math.sin(p.flash * 25) * 6 : 0;
+      ctx.drawImage(IMG['c' + s], p.x, CY + bounce, CW, CH);
+      ctx.restore();
+      ctx.font = '600 30px Fredoka, Arial'; ctx.textAlign = 'center'; ctx.lineWidth = 8; ctx.strokeStyle = '#17324d'; ctx.fillStyle = '#fff';
+      const label = nameOf(s); ctx.strokeText(label, p.x + CW / 2, CY - 10); ctx.fillText(label, p.x + CW / 2, CY - 10);
+      if (p.stun > 0) { ctx.font = '700 40px Fredoka, Arial'; ctx.fillStyle = '#ffe14d'; const t = '✦ PUSING ✦'; ctx.strokeText(t, p.x + CW / 2, CY - 50); ctx.fillText(t, p.x + CW / 2, CY - 50); }
+    }
+  }
+  // fx
+  for (const f of game.fx) {
+    if (f.dot) { ctx.globalAlpha = Math.max(0, f.life / .7); ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+    else { ctx.globalAlpha = Math.max(0, f.life); ctx.font = '700 72px Fredoka, Arial'; ctx.textAlign = 'center'; ctx.lineWidth = 12; ctx.strokeStyle = '#17324d'; ctx.fillStyle = f.color; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+}
+function stepFx(dt) {
+  for (let i = game.fx.length - 1; i >= 0; i--) {
+    const f = game.fx[i]; f.life -= dt;
+    if (f.dot) { f.vy += 1200 * dt; f.x += f.vx * dt; f.y += f.vy * dt; } else f.y -= 120 * dt;
+    if (f.life <= 0) game.fx.splice(i, 1);
+  }
+  if (game.shake > 0) game.shake -= dt;
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); stepFx(dt); draw(); requestAnimationFrame(loop);
+}
+ready.then(() => { setPhase('lobby'); connect(); requestAnimationFrame(loop); });
+// state heartbeat to phones (keeps timers in sync)
+setInterval(() => { if (game.phase === 'play') for (const s of [1, 2]) sendState(s); }, 1000);
+</script>
+</body>
+</html>

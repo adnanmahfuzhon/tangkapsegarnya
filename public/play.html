@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#6fcdfc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tangkap Segarnya! · Kontroler</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{--ink:#17324d;--pc:#0a7cff;--ok:#118a4a;--bad:#d33a2c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Fredoka","Trebuchet MS",Arial,sans-serif;color:var(--ink);background:#6fcdfc;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+#bg{position:fixed;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+.screen{position:fixed;inset:0;z-index:1;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+[hidden]{display:none!important}
+.card{background:linear-gradient(#fff,#e6f6ff);border:4px solid var(--ink);border-radius:22px;box-shadow:inset 0 5px 0 #fff,0 6px 0 var(--ink)}
+.title{font-weight:700;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);line-height:1;text-align:center}
+
+/* join */
+#join{display:grid;place-items:center;overflow:auto;touch-action:auto}
+#join .card{width:min(420px,100%);padding:22px;display:grid;gap:14px}
+#join .title{font-size:34px}
+label{font-weight:600;font-size:16px;display:grid;gap:6px}
+input{font:600 22px "Fredoka",Arial,sans-serif;padding:12px 14px;border:3px solid var(--ink);border-radius:14px;color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+#jcode{text-transform:uppercase;letter-spacing:6px;text-align:center}
+.btn{font:700 24px "Fredoka",Arial,sans-serif;color:#fff;background:radial-gradient(circle at 35% 25%,#9fe8ff,#1a86d8 60%,#0a4f99);border:4px solid var(--ink);border-radius:999px;padding:12px;box-shadow:inset 0 4px 4px #ffffff90,0 5px 0 var(--ink);cursor:pointer}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 4px 4px #ffffff90,0 2px 0 var(--ink)}
+.err{color:var(--bad);font-weight:600;min-height:1.2em;text-align:center}
+.slotpick{display:flex;gap:10px}
+.slotpick span{flex:1;text-align:center;font-weight:700;padding:8px;border-radius:12px;border:3px solid var(--ink)}
+
+/* controller */
+#ctrl{display:grid;grid-template-columns:1fr minmax(130px,.8fr) 1fr;align-items:center;gap:4vw}
+.pad{height:min(78vh,100%);aspect-ratio:1;max-width:100%;justify-self:center;border-radius:50%;border:5px solid var(--ink);background:radial-gradient(circle at 35% 25%,#9fe8ff,#1a86d8 60%,#0a4f99);box-shadow:inset 0 10px 10px #ffffff90,0 9px 0 var(--ink);display:grid;place-items:center;touch-action:none}
+.pad svg{width:38%;pointer-events:none}
+.pad.down{transform:translateY(6px);box-shadow:inset 0 10px 10px #ffffff60,0 3px 0 var(--ink);filter:brightness(1.12)}
+.p2 .pad{background:radial-gradient(circle at 35% 25%,#ffd08a,#ff7a2f 60%,#c43d0a)}
+.mid{display:grid;gap:6px;justify-items:center;text-align:center}
+.who{font-size:22px;font-weight:700;color:var(--pc);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score{font-size:64px;font-weight:700;line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.status{font-size:18px;font-weight:600;line-height:1.2;background:#ffffffd0;border-radius:12px;padding:4px 10px}
+.status.stun{background:#ffe14d}
+.ping{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));font-size:13px;font-weight:600;background:#ffffffc0;border-radius:999px;padding:2px 10px}
+.ping i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:5px}
+.ping.slow i{background:#f2a516}.ping.bad i{background:var(--bad)}
+#ctrl.stunned .pad{filter:grayscale(.8);opacity:.6}
+
+/* overlays */
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#17324dee;color:#fff;text-align:center;padding:24px;z-index:5;font-size:22px;font-weight:600}
+.over .big{font-size:40px;font-weight:700}
+.phoneico{width:70px;height:110px;border:6px solid #fff;border-radius:14px;margin:0 auto 16px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){.phoneico{animation:none;transform:rotate(-90deg)}}
+#rotate{display:none}
+@media (orientation:portrait){body.inctrl #rotate{display:grid}}
+#done .card{color:var(--ink);padding:24px;display:grid;gap:12px;width:min(440px,100%)}
+</style>
+</head>
+<body>
+<img id="bg" alt="">
+
+<div id="join" class="screen">
+  <form class="card" id="jform" autocomplete="off">
+    <div class="title">Tangkap Segarnya!</div>
+    <div class="slotpick" id="slotpick" hidden><span id="slotlabel">Kamu Pemain 1</span></div>
+    <label id="codewrap">Kode ruang (lihat di layar besar)<input id="jcode" maxlength="4" inputmode="text" autocapitalize="characters" placeholder="ABCD"></label>
+    <label>Nama kamu<input id="jname" maxlength="14" placeholder="Contoh: Rina"></label>
+    <button class="btn" type="submit" id="jbtn">Gabung</button>
+    <div class="err" id="jerr"></div>
+  </form>
+</div>
+
+<div id="ctrl" class="screen" hidden>
+  <div class="pad" id="padL" aria-label="Kiri"><svg viewBox="0 0 40 40"><path d="M28 6 L8 20 L28 34Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div>
+  <div class="mid">
+    <div class="who" id="cwho">PEMAIN 1</div>
+    <div class="score" id="cscore">0</div>
+    <div class="status" id="cstatus">Menunggu pemain lain…</div>
+  </div>
+  <div class="pad" id="padR" aria-label="Kanan"><svg viewBox="0 0 40 40"><path d="M12 6 L32 20 L12 34Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg></div>
+  <div class="ping" id="ping"><i></i><span>–</span></div>
+</div>
+
+<div id="rotate" class="over"><div><div class="phoneico"></div><div class="big">Putar HP kamu</div>Main lebih enak dengan posisi landscape</div></div>
+<div id="recon" class="over" hidden><div><div class="big">Menyambung ulang…</div>Tunggu sebentar, jangan tutup halaman ini</div></div>
+<div id="done" class="over" hidden><div class="card"><div class="title" style="font-size:30px">Terima kasih sudah main!</div><div id="donemsg">Skor kamu: 0</div><button class="btn" type="button" id="again">Main lagi</button></div></div>
+
+<script src="/sprites.js"></script>
+<script>
+document.getElementById('bg').src = SPR.url(SPR.background()).replace('preserveAspectRatio%3D%22none%22', 'preserveAspectRatio%3D%22xMidYMax%20slice%22');
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+let code = (q.get('r') || '').toUpperCase(), wantSlot = Number(q.get('p')) || 0;
+let ws = null, slot = null, joined = false, wantJoin = false, last = {};
+const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
+
+if (code) { $('jcode').value = code; $('codewrap').hidden = true; }
+if (wantSlot === 1 || wantSlot === 2) { $('slotpick').hidden = false; $('slotlabel').textContent = 'Kamu Pemain ' + wantSlot; $('slotlabel').style.background = wantSlot === 1 ? '#d6ebff' : '#ffe2d3'; }
+$('jname').value = store.get('tsName') || '';
+
+function sendWS(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { if (wantJoin) doJoin(); };
+  ws.onclose = () => { if (joined) $('recon').hidden = false; setTimeout(connect, 1000); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'joined') {
+      joined = true; slot = m.slot; store.set('tsTok_' + code, m.token); store.set('tsSlot_' + code, m.slot);
+      $('recon').hidden = true; $('join').hidden = true; $('ctrl').hidden = false; $('done').hidden = true; document.body.classList.add('inctrl');
+      $('ctrl').classList.toggle('p2', slot === 2);
+      document.documentElement.style.setProperty('--pc', slot === 1 ? '#0a7cff' : '#ff5a1f');
+      $('cwho').textContent = m.name;
+    }
+    if (m.t === 'error') {
+      wantJoin = false; $('jbtn').disabled = false; $('jerr').textContent = m.text;
+      if (m.reason === 'room') { $('codewrap').hidden = false; }
+      if (joined) { joined = false; showJoin(); $('jerr').textContent = m.text; }
+    }
+    if (m.t === 'state') renderState(m);
+    if (m.t === 'hit') { try { navigator.vibrate?.([120, 60, 120]); } catch {} }
+    if (m.t === 'result') {
+      const txt = m.outcome === 'win' ? 'Kamu menang! 🎉' : m.outcome === 'tie' ? 'Seri!' : 'Belum menang, coba lagi ya!';
+      $('cstatus').textContent = txt; $('cstatus').classList.remove('stun'); $('cscore').textContent = m.score;
+      $('donemsg').textContent = `${txt} Skor kamu ${m.score}, lawan ${m.other}.`;
+    }
+    if (m.t === 'kicked') {
+      joined = false; wantJoin = false; release(); document.body.classList.remove('inctrl');
+      store.set('tsTok_' + code, ''); $('done').hidden = false;
+    }
+    if (m.t === 'pong') showPing(performance.now() - m.ts);
+  };
+}
+function showJoin() { $('join').hidden = false; $('ctrl').hidden = true; document.body.classList.remove('inctrl'); $('jbtn').disabled = false; }
+function doJoin() {
+  sendWS({ t: 'join', code, slot: wantSlot || Number(store.get('tsSlot_' + code)) || 0, name: $('jname').value.trim(), token: store.get('tsTok_' + code) || undefined });
+}
+$('jform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  code = $('jcode').value.toUpperCase().trim();
+  if (!/^[A-Z]{4}$/.test(code)) { $('jerr').textContent = 'Kode ruang harus 4 huruf.'; return; }
+  store.set('tsName', $('jname').value.trim());
+  $('jerr').textContent = ''; $('jbtn').disabled = true; wantJoin = true;
+  try { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch {}
+  doJoin();
+});
+$('again').onclick = () => { $('done').hidden = true; wantSlot = 0; showJoin(); $('jname').focus(); };
+
+// auto rejoin if this tab already had a slot (reload / dropped connection)
+if (code && store.get('tsTok_' + code)) wantJoin = true;
+connect();
+
+function renderState(m) {
+  last = m;
+  $('cscore').textContent = m.score;
+  $('ctrl').classList.toggle('stunned', !!m.stun);
+  const st = $('cstatus'); st.classList.toggle('stun', !!m.stun);
+  if (m.phase === 'lobby') st.textContent = m.other ? 'Bersiap, sebentar lagi mulai!' : 'Menunggu pemain lain…';
+  else if (m.phase === 'count') st.textContent = 'Siap-siap!';
+  else if (m.phase === 'play') st.textContent = m.stun ? 'Kena bom! Pusing…' : `Sisa waktu ${Math.floor(m.time / 60)}:${String(m.time % 60).padStart(2, '0')}`;
+}
+
+// ---- buttons: hold to move; last pressed wins ----
+const held = [];
+let curDir = 0;
+function updateDir() { const d = held.length ? held[held.length - 1].dir : 0; if (d !== curDir) { curDir = d; sendWS({ t: 'in', dir: d }); } }
+function bindPad(el, dir) {
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); held.push({ id: e.pointerId, dir }); el.classList.add('down'); updateDir(); });
+  const up = (e) => { const i = held.findIndex(h => h.id === e.pointerId); if (i >= 0) held.splice(i, 1); if (!held.some(h => h.dir === dir)) el.classList.remove('down'); updateDir(); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
+bindPad($('padL'), -1); bindPad($('padR'), 1);
+function release() { held.length = 0; $('padL').classList.remove('down'); $('padR').classList.remove('down'); updateDir(); }
+addEventListener('blur', release);
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+addEventListener('contextmenu', e => e.preventDefault());
+// keyboard for testing on a laptop
+addEventListener('keydown', e => { if (!joined || e.repeat) return; if (e.key === 'ArrowLeft') { held.push({ id: 'kL', dir: -1 }); updateDir(); } if (e.key === 'ArrowRight') { held.push({ id: 'kR', dir: 1 }); updateDir(); } });
+addEventListener('keyup', e => { const id = e.key === 'ArrowLeft' ? 'kL' : e.key === 'ArrowRight' ? 'kR' : null; if (!id) return; const i = held.findIndex(h => h.id === id); if (i >= 0) held.splice(i, 1); updateDir(); });
+
+// ---- ping ----
+function showPing(ms) { const p = $('ping'); p.querySelector('span').textContent = Math.round(ms) + ' ms'; p.classList.toggle('slow', ms > 120 && ms <= 250); p.classList.toggle('bad', ms > 250); }
+setInterval(() => { if (joined) sendWS({ t: 'ping', ts: performance.now() }); }, 2000);
+</script>
+</body>
+</html>
