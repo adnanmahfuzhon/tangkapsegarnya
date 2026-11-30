@@ -54,3 +54,7 @@ Tambahkan `?round=15` di alamat layar besar untuk ronde uji 15 detik.
 - `public/host.html`: layar besar (lobi, permainan, hasil).
 - `public/play.html`: kontroler HP (landscape, tombol kiri/kanan, getar saat kena bom, indikator ping).
 - `public/sprites.js`: aset placeholder gaya "A + C".
+
+## Game kedua: Smash Segar!
+
+Game tenis 3D (layar besar + HP sebagai raket) ada di folder [`smash-segar/`](smash-segar/). Cara menjalankan dan memasang di server ada di [`smash-segar/README.md`](smash-segar/README.md).
